@@ -2,9 +2,9 @@ import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "../lib/AuthContext";
 import ProtectedRoute from "../components/ProtectedRoute";
-import { Users, MessageSquare, LogOut, User, Pin, Clock, Tag, MessageCircle, Search, X, Menu, ChevronLeft, ChevronDown, AlertTriangle, History, UserPlus, LogIn, Trash2, Plus, Edit, Settings, CheckCircle, Globe, Heart, FileText, Clipboard, Check, MoreVertical, BarChart3, BookOpen, Smartphone } from "lucide-react";
+import { Users, MessageSquare, LogOut, User, Pin, Clock, Tag, MessageCircle, Search, X, Menu, ChevronLeft, ChevronDown, AlertTriangle, History, UserPlus, LogIn, Trash2, Plus, Edit, Settings, CheckCircle, Globe, Heart, FileText, Clipboard, Check, MoreVertical, BarChart3, BookOpen, Smartphone, Trophy } from "lucide-react";
 import { db } from "../lib/firebase";
-import { ref, onValue, update, remove, push } from "firebase/database";
+import { ref, onValue, get, update, remove, push } from "firebase/database";
 import type { Route } from "./+types/admin";
 import { registrarEvento } from "../lib/historico";
 
@@ -138,6 +138,16 @@ export default function Admin() {
               </button>
             )}
 
+            {user?.role === "administrador" && (
+              <button
+                onClick={() => { setSearchParams({ tab: "premiacoes" }); setMenuOpen(false); }}
+                className={`${navButtonBaseClass} ${tab === "premiacoes" ? navButtonActiveClass : navButtonIdleClass}`}
+              >
+                <Trophy size={16} className="flex-shrink-0" />
+                <span>Premiações</span>
+              </button>
+            )}
+
             <button
               onClick={() => { setSearchParams({ tab: "planos" }); setMenuOpen(false); }}
               className={`${navButtonBaseClass} ${tab === "planos" ? navButtonActiveClass : navButtonIdleClass}`}
@@ -193,6 +203,7 @@ export default function Admin() {
           {tab === "usuarios" && user?.role === "administrador" && <UsuariosTab />}
           {tab === "iniciativas" && user?.role === "administrador" && <IniciativasTab />}
           {tab === "apoiadores" && user?.role === "administrador" && <ApoiadoresTab />}
+          {tab === "premiacoes" && user?.role === "administrador" && <PremiacoesTab />}
           {tab === "planos" && <PlanosTab />}
           {tab === "denuncias" && <DenunciasTab />}
           {tab === "contatos" && <ContatosTab />}
@@ -1015,6 +1026,124 @@ function ContatosTab() {
             </div>
           );
         })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PremiacoesTab() {
+  const { t } = useTranslation('admin');
+  const [usuarios, setUsuarios] = useState<any[]>([]);
+  const [totalDenuncias, setTotalDenuncias] = useState<Record<string, number>>({});
+  const [milestonesUsuarios, setMilestonesUsuarios] = useState<Record<string, Record<number, boolean>>>({});
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function carregarDados() {
+      const usersSnap = await get(ref(db, 'usuarios'));
+      if (!usersSnap.exists()) { setLoading(false); return; }
+
+      const usersData = usersSnap.val();
+      const usersArray = Object.entries(usersData).map(([uid, val]: [string, any]) => ({
+        uid,
+        username: val.username || uid,
+        role: val.role || 'usuario',
+      }));
+      setUsuarios(usersArray);
+
+      const denunciasSnap = await get(ref(db, 'denuncias'));
+      const denCounts: Record<string, number> = {};
+      const userMilestones: Record<string, Record<number, boolean>> = {};
+
+      if (denunciasSnap.exists()) {
+        const denuncias = denunciasSnap.val();
+        for (const denuncia of Object.values(denuncias) as any[]) {
+          if (denuncia.userId) {
+            denCounts[denuncia.userId] = (denCounts[denuncia.userId] || 0) + 1;
+          }
+        }
+      }
+
+      for (const [uid, val] of Object.entries(usersData) as [string, any][]) {
+        if (val.premiacao?.milestonesAlcancados) {
+          userMilestones[uid] = val.premiacao.milestonesAlcancados;
+        } else {
+          userMilestones[uid] = {};
+        }
+      }
+
+      setTotalDenuncias(denCounts);
+      setMilestonesUsuarios(userMilestones);
+      setLoading(false);
+    }
+
+    carregarDados();
+  }, []);
+
+  return (
+    <div className={sectionShellClass}>
+      <div className="flex items-end justify-between mb-2">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-300/80">{t('title')}</p>
+          <h2 className="font-bungee text-xl md:text-2xl tracking-wide text-white">Premiações</h2>
+          <p className="mt-1 text-xs md:text-sm text-slate-400">Acompanhe os milestones de premiação dos usuários</p>
+        </div>
+        <span className="w-fit rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-slate-300">
+          {usuarios.length} usuários
+        </span>
+      </div>
+
+      {loading ? (
+        <div className={panelCardClass}>
+          <p className="text-sm text-slate-400">Carregando...</p>
+        </div>
+      ) : (
+        <div className={tableShellClass}>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-white/5">
+                <tr>
+                  <th className="px-3 py-2.5 text-left text-[11px] uppercase tracking-wide font-semibold text-slate-400">Usuário</th>
+                  <th className="px-3 py-2.5 text-left text-[11px] uppercase tracking-wide font-semibold text-slate-400">Role</th>
+                  <th className="px-3 py-2.5 text-left text-[11px] uppercase tracking-wide font-semibold text-slate-400">Denúncias</th>
+                  {[3, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((m) => (
+                    <th key={m} className="px-2 py-2.5 text-center text-[11px] uppercase tracking-wide font-semibold text-slate-400">{m}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/10">
+                {usuarios.map((u) => {
+                  const count = totalDenuncias[u.uid] || 0;
+                  const ms = milestonesUsuarios[u.uid] || {};
+                  return (
+                    <tr key={u.uid} className="hover:bg-white/[0.04] transition-colors">
+                      <td className="px-3 py-2 text-xs text-white font-medium">{u.username}</td>
+                      <td className="px-3 py-2 text-xs">
+                        <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-bold ${
+                          u.role === 'administrador' ? 'bg-purple-600/30 text-purple-300' :
+                          u.role === 'moderador' ? 'bg-blue-600/30 text-blue-300' :
+                          'bg-green-600/30 text-green-300'
+                        }`}>
+                          {u.role === 'administrador' ? 'Admin' : u.role === 'moderador' ? 'Mod' : 'User'}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 text-xs text-slate-300 font-bold">{count}</td>
+                      {[3, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((m) => (
+                        <td key={m} className="px-2 py-2 text-center text-xs">
+                          {ms[m] || count >= m ? (
+                            <span className="text-green-400 font-bold">✓</span>
+                          ) : (
+                            <span className="text-gray-600">—</span>
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

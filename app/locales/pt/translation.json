@@ -326,5 +326,7 @@
   "usuario.erroExcluirDenuncia": "Erro ao excluir denúncia",
   "usuario.erroEnviarResposta": "Erro ao enviar resposta",
   "usuario.erroMarcarResolvido": "Erro ao marcar como resolvido",
-  "usuario.sistemaMarcadoResolvido": "[Sistema] Contato marcado como resolvido"
+  "usuario.sistemaMarcadoResolvido": "[Sistema] Contato marcado como resolvido",
+  "usuario.erroCarregarDenuncias": "Erro ao carregar denúncias. Tente novamente.",
+  "usuario.erroCarregarContatos": "Erro ao carregar contatos. Tente novamente."
 }

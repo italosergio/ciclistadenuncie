@@ -319,5 +319,7 @@
   "usuario.erroExcluirDenuncia": "Error deleting report",
   "usuario.erroEnviarResposta": "Error sending reply",
   "usuario.erroMarcarResolvido": "Error marking as resolved",
-  "usuario.sistemaMarcadoResolvido": "[System] Contact marked as resolved"
+  "usuario.sistemaMarcadoResolvido": "[System] Contact marked as resolved",
+  "usuario.erroCarregarDenuncias": "Error loading reports. Please try again.",
+  "usuario.erroCarregarContatos": "Error loading contacts. Please try again."
 }

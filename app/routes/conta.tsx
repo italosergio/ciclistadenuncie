@@ -4,11 +4,12 @@ import { useTranslation } from "react-i18next";
 import { changePassword, updateUserEmail } from "../lib/auth";
 import { useAuth } from "../lib/AuthContext";
 import ProtectedRoute from "../components/ProtectedRoute";
-import { Eye, EyeOff, Trash2, User as UserIcon, Key, Mail } from "lucide-react";
+import { Eye, EyeOff, Trash2, User as UserIcon, Key, Mail, Trophy, TrendingUp } from "lucide-react";
 import { ref, update, remove, get } from "firebase/database";
 import { db, auth } from "../lib/firebase";
 import { deleteUser } from "firebase/auth";
 import { registrarEvento } from "../lib/historico";
+import { contarDenunciasUsuario, getStatusMilestones, MILESTONES, type MilestoneInfo } from "../lib/premiacoes";
 
 export default function Conta() {
   const { t } = useTranslation('login');
@@ -48,6 +49,7 @@ export default function Conta() {
           
           <div className="space-y-6">
             <EmailCard />
+            <PremiacaoCard />
             <MudarSenhaCard />
             <MudarUsernameCard />
             <ExcluirContaCard onSucesso={() => setContaExcluida(true)} />
@@ -581,6 +583,103 @@ function ExcluirContaCard({ onSucesso }: { onSucesso: () => void }) {
         {loading ? "Aguarde..." : "EXCLUIR CONTA PERMANENTEMENTE"}
       </button>
       </form>
+    </div>
+  );
+}
+
+function PremiacaoCard() {
+  const { user } = useAuth();
+  const [totalDenuncias, setTotalDenuncias] = useState(0);
+  const [milestones, setMilestones] = useState<Array<MilestoneInfo & { alcancado: boolean }>>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user) return;
+    Promise.all([
+      contarDenunciasUsuario(user.uid),
+      getStatusMilestones(user.uid),
+    ]).then(([count, ms]) => {
+      setTotalDenuncias(count);
+      setMilestones(ms);
+      setLoading(false);
+    });
+  }, [user]);
+
+  if (loading) {
+    return (
+      <div className="bg-gray-800 rounded-lg shadow-xl p-6 border border-yellow-700/50 animate-pulse">
+        <div className="h-6 bg-gray-700 rounded w-48 mb-4" />
+        <div className="h-4 bg-gray-700 rounded w-full mb-2" />
+        <div className="h-4 bg-gray-700 rounded w-3/4" />
+      </div>
+    );
+  }
+
+  const proximo = milestones.find((m) => !m.alcancado);
+  const progressoProximo = proximo
+    ? Math.min(100, (totalDenuncias / proximo.count) * 100)
+    : 100;
+
+  return (
+    <div className="bg-gray-800 rounded-lg shadow-xl p-6 border border-yellow-700/50">
+      <div className="flex items-center gap-3 mb-4">
+        <Trophy size={24} className="text-yellow-400" />
+        <h2 className="text-xl font-bold text-white">Premiações</h2>
+      </div>
+
+      <div className="flex items-center gap-2 mb-4">
+        <TrendingUp size={20} className="text-blue-400" />
+        <p className="text-gray-300">
+          <span className="text-2xl font-bold text-white">{totalDenuncias}</span>{" "}
+          <span className="text-sm">denúncias registradas</span>
+        </p>
+      </div>
+
+      {proximo && (
+        <div className="mb-4">
+          <div className="flex justify-between text-xs text-gray-400 mb-1">
+            <span>Progresso para {proximo.count} denúncias</span>
+            <span>{Math.round(progressoProximo)}%</span>
+          </div>
+          <div className="w-full bg-gray-700 rounded-full h-2.5">
+            <div
+              className="bg-yellow-500 h-2.5 rounded-full transition-all duration-500"
+              style={{ width: `${progressoProximo}%` }}
+            />
+          </div>
+          <p className="text-xs text-yellow-400 mt-1">Próximo: {proximo.label}</p>
+        </div>
+      )}
+
+      {!proximo && totalDenuncias >= 100 && (
+        <div className="bg-yellow-900/20 border border-yellow-700/50 rounded-lg p-3 mb-4 text-center">
+          <p className="text-yellow-300 font-bold text-sm">🏆 Você atingiu o prêmio máximo! 🏆</p>
+        </div>
+      )}
+
+      <div className="space-y-1.5">
+        {milestones.map((m) => (
+          <div
+            key={m.count}
+            className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm ${
+              m.alcancado
+                ? "bg-green-900/20 text-green-300 border border-green-700/30"
+                : "bg-gray-700/50 text-gray-500 border border-gray-700"
+            }`}
+          >
+            <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+              m.alcancado ? "bg-green-600 text-white" : "bg-gray-600 text-gray-400"
+            }`}>
+              {m.alcancado ? "✓" : m.count}
+            </div>
+            <div className="flex-1">
+              <span>{m.count} denúncias</span>
+              <span className="ml-2 text-xs opacity-75">{m.label}</span>
+            </div>
+            {m.alcancado && <Trophy size={14} className="text-yellow-400 shrink-0" />}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import BikeFireAnimation from "../components/BikeFireAnimation";
 import { useAuth } from "../lib/AuthContext";
 import { ChevronDown, BarChart3, LogOut, User, Shield, X } from "lucide-react";
 import LanguageSwitcher from "../components/LanguageSwitcher";
+import ShareButton from "../components/ShareButton";
 import { APOIADORES } from "../data/apoiadores";
 import { useTranslation, Trans } from "react-i18next";
 import i18n from "../lib/i18n";
@@ -76,6 +77,12 @@ export default function Home() {
     const unsubscribe = onValue(denunciasRef, (snapshot) => {
       const data = snapshot.val();
       setTotal(data ? Object.keys(data).length : 0);
+      setLoadingDados(false);
+      setErrorDados(null);
+    }, (err) => {
+      console.error("Erro ao carregar total de denúncias:", err);
+      setErrorDados(t('stats.erroCarregar'));
+      setLoadingDados(false);
     });
     return () => unsubscribe();
   }, []);
@@ -108,6 +115,8 @@ export default function Home() {
   const allApoiadores = apoiadoresFirebase.length > 0 ? apoiadoresFirebase : APOIADORES;
 
   const [showEmailBanner, setShowEmailBanner] = useState(false);
+  const [loadingDados, setLoadingDados] = useState(true);
+  const [errorDados, setErrorDados] = useState<string | null>(null);
 
   const [apoiadorIndex, setApoiadorIndex] = useState(0);
   const [fading, setFading] = useState(false);
@@ -281,7 +290,11 @@ export default function Home() {
         
         <Link to="/mapa" data-tour="contador" className="block py-3 md:py-3 hover:opacity-80 transition">
           <div className="text-6xl md:text-8xl font-bold text-red-600 dark:text-red-500">
-            {CountUpComponent ? (
+            {loadingDados ? (
+              <span className="inline-block animate-pulse bg-red-600/20 dark:bg-red-500/20 rounded-lg h-16 md:h-24 w-48 md:w-64 mx-auto" />
+            ) : errorDados ? (
+              <span className="text-sm md:text-base font-semibold text-red-400">{t('stats.erroCarregar')}</span>
+            ) : CountUpComponent ? (
               <CountUpComponent 
                 start={0}
                 end={total} 
@@ -296,6 +309,14 @@ export default function Home() {
             {t('stats.denunciasRegistradas')}
           </p>
         </Link>
+
+        {/* Compartilhe — ajude a espalhar essa mensagem */}
+        <div className="pt-1 pb-1 md:pt-1 md:pb-1 flex flex-col items-center gap-2">
+          <p className="text-[10px] md:text-xs text-gray-600 dark:text-gray-400 max-w-[280px] md:max-w-sm text-center leading-relaxed">
+            {t('share.calloutMessage')}
+          </p>
+          <ShareButton />
+        </div>
         
         <div className="pt-1 pb-2 md:pt-1 md:pb-2">
           <Link
@@ -329,6 +350,7 @@ export default function Home() {
             {t('nav.contato')}
           </Link>
         </div>
+
         
         <div data-tour="apoiadores" className="pt-2 pb-1">
           <p className="text-[10px] md:text-xs text-gray-400 dark:text-gray-500 mb-2">{t('apoiadores.label', { count: allApoiadores.length })}</p>

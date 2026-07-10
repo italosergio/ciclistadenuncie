@@ -34,6 +34,8 @@ export default function UserContributions() {
   const [denuncias, setDenuncias] = useState<[string, Denuncia][]>([]);
   const [contatos, setContatos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorDenuncias, setErrorDenuncias] = useState<string | null>(null);
+  const [errorContatos, setErrorContatos] = useState<string | null>(null);
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [novoRelato, setNovoRelato] = useState("");
   const [excluindoId, setExcluindoId] = useState<string | null>(null);
@@ -71,6 +73,11 @@ export default function UserContributions() {
         .sort((a: [string, any], b: [string, any]) => b[1].createdAt.localeCompare(a[1].createdAt));
       setDenuncias(userDenuncias as [string, Denuncia][]);
       setLoading(false);
+      setErrorDenuncias(null);
+    }, (err) => {
+      console.error("Erro ao carregar denúncias do usuário:", err);
+      setErrorDenuncias(t('usuario.erroCarregarDenuncias'));
+      setLoading(false);
     });
     return () => unsubscribe();
   }, [username]);
@@ -94,10 +101,12 @@ export default function UserContributions() {
         .sort((a, b) => b.id.localeCompare(a.id));
       
       setContatos(userContatos);
+      setErrorContatos(null);
     }, (error) => {
       console.error('Erro ao ler contatos:', error);
       console.error('Código do erro:', (error as any).code);
       console.error('Mensagem:', error.message);
+      setErrorContatos(t('usuario.erroCarregarContatos'));
     });
     return () => unsubscribe();
   }, [username]);
@@ -294,7 +303,20 @@ export default function UserContributions() {
         </div>
 
         {loading ? (
-          <p className="text-gray-600 dark:text-gray-400">{t('loading')}</p>
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8 text-center">
+            <div className="animate-pulse flex flex-col items-center gap-3">
+              <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-48" />
+              <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-64" />
+            </div>
+          </div>
+        ) : errorDenuncias && abaAtiva === 'denuncias' ? (
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8 text-center">
+            <p className="text-sm text-red-500 dark:text-red-400">{errorDenuncias}</p>
+          </div>
+        ) : errorContatos && abaAtiva === 'contatos' ? (
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8 text-center">
+            <p className="text-sm text-red-500 dark:text-red-400">{errorContatos}</p>
+          </div>
         ) : abaAtiva === 'denuncias' ? (
           denuncias.length === 0 ? (
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8 text-center">

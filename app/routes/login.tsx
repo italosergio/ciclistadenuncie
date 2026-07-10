@@ -3,7 +3,8 @@ import { useNavigate, Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { loginUser, registerUser, resetPassword, getUserEmailByUsername, addEmailAndResetPassword } from "../lib/auth";
 import { useAuth } from "../lib/AuthContext";
-import { Eye, EyeOff, AlertTriangle, ArrowLeft, ChevronRight, ChevronLeft } from "lucide-react";
+import { verificarNovosMilestones, type MilestoneInfo } from "../lib/premiacoes";
+import { Eye, EyeOff, AlertTriangle, ArrowLeft, ChevronRight, ChevronLeft, Trophy, X } from "lucide-react";
 
 export default function Login() {
   const legibleCredentialInputClass = "font-mono tracking-wide text-base";
@@ -41,6 +42,10 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [capsLockOn, setCapsLockOn] = useState(false);
 
+  // Reward notification after login
+  const [premios, setPremios] = useState<MilestoneInfo[]>([]);
+  const [showPremiacao, setShowPremiacao] = useState(false);
+
   const navigate = useNavigate();
   const { login } = useAuth();
   const { t } = useTranslation('login');
@@ -65,6 +70,16 @@ export default function Login() {
     try {
       const result = await loginUser(username, password);
       login(result);
+
+      // Verifica milestones de premiação
+      const novosPremios = await verificarNovosMilestones(result.uid);
+      if (novosPremios.length > 0) {
+        setPremios(novosPremios);
+        setShowPremiacao(true);
+        setLoading(false);
+        return; // Aguarda o usuário fechar o modal para navegar
+      }
+
       navigate(result.role === 'administrador' || result.role === 'moderador' ? "/admin" : "/");
     } catch (err: any) {
       const code = err.code || '';
@@ -213,6 +228,37 @@ export default function Login() {
           <p className="text-gray-500 text-xs">{t('cadastro.bemVindo.desc2')}</p>
           <button onClick={resetRegister} className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 font-medium">
             {t('cadastro.bemVindo.button')}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Tela de premiação pós-login
+  if (showPremiacao) {
+    return (
+      <div className="min-h-screen bg-gray-900 flex items-center justify-center p-4">
+        <div className="bg-gray-800 rounded-lg shadow-xl p-8 w-full max-w-md border border-yellow-700 text-center space-y-4">
+          <div className="text-5xl">🏆</div>
+          <h1 className="text-2xl font-bold font-bungee text-yellow-400">Parabéns!</h1>
+          <p className="text-gray-300 text-sm">Você atingiu novos marcos de premiação!</p>
+          <div className="space-y-2">
+            {premios.map((p) => (
+              <div key={p.count} className="bg-yellow-900/20 border border-yellow-700/50 rounded-lg p-3 flex items-center gap-3">
+                <Trophy size={20} className="text-yellow-400 shrink-0" />
+                <div className="text-left">
+                  <p className="text-white font-semibold text-sm">{p.count} denúncias</p>
+                  <p className="text-yellow-300 text-xs">{p.label}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="text-gray-400 text-xs">Continue denunciando para alcançar o próximo nível!</p>
+          <button
+            onClick={() => navigate("/")}
+            className="w-full bg-yellow-600 text-white py-2 rounded-lg hover:bg-yellow-700 font-medium flex items-center justify-center gap-2"
+          >
+            Ir para o início <ChevronRight size={16} />
           </button>
         </div>
       </div>

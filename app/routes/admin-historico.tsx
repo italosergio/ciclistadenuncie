@@ -9,6 +9,7 @@ export default function HistoricoTab() {
   const { t } = useTranslation('admin');
   const [eventos, setEventos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [expandido, setExpandido] = useState<string | null>(null);
   const [usuarios, setUsuarios] = useState<Record<string, any>>({});
   const [abaHistorico, setAbaHistorico] = useState<'todos' | 'moderacao' | 'usuarios'>('todos');
@@ -39,8 +40,10 @@ export default function HistoricoTab() {
         setEventos(eventosArray);
       }
       setLoading(false);
+      setError(null);
     }, (error) => {
       console.error("Erro ao carregar histórico:", error);
+      setError(error.message || t('historico.erroCarregar'));
       setLoading(false);
     });
     
@@ -344,6 +347,29 @@ export default function HistoricoTab() {
       <div className="p-4 md:p-6 lg:p-8 space-y-5">
         <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-4 shadow-xl shadow-black/20 backdrop-blur">
           <p className="text-sm text-slate-400">{t('historico.carregando')}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-4 md:p-6 lg:p-8 space-y-5">
+        <div className="flex items-end justify-between mb-2">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-300/80">{t('title')}</p>
+            <h2 className="font-bungee text-xl md:text-2xl tracking-wide text-white">{t('historico.titulo')}</h2>
+            <p className="mt-1 text-xs md:text-sm text-slate-400">{t('historico.descricao')}</p>
+          </div>
+        </div>
+        <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-4 shadow-xl shadow-black/20 backdrop-blur text-center py-8">
+          <p className="text-sm text-red-400">{error}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="mt-3 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:bg-white/10"
+          >
+            {t('historico.paginacao.anterior')}
+          </button>
         </div>
       </div>
     );
