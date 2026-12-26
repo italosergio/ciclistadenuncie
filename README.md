@@ -1,4 +1,16 @@
+<div align="center">
+
 # Ciclista Denuncie 🚴
+
+### Reporting platform for traffic violence against cyclists — interactive map and geolocated reports
+
+[![Live site](https://img.shields.io/badge/Live-ciclistadenuncie.vercel.app-0A1F44?style=for-the-badge)](https://ciclistadenuncie.vercel.app)
+
+<img src="docs/screenshot.webp" alt="Screenshot of the Ciclista Denuncie homepage" width="100%" />
+
+</div>
+
+---
 
 Plataforma web para registro e visualização de denúncias relacionadas à mobilidade urbana por bicicleta.
 
